@@ -1,0 +1,1 @@
+"""Kelly position sizing package."""

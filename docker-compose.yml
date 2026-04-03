@@ -1,0 +1,72 @@
+services:
+  equity-ml:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      network: host
+    container_name: equity-ml
+    ports:
+      - "8501:8501"
+    volumes:
+      # Read-write volumes for app operations
+      - ../config:/app/config
+      - ../data_raw:/app/data_raw
+      - ../artifacts:/app/artifacts
+      - ../signals:/app/signals
+      - ../backtest/results:/app/backtest/results
+      - ../performance_analysis:/app/performance_analysis
+      
+      # Mount the cloudflare auth module
+      - ./cloudflare_auth.py:/app/web_frontend/cloudflare_auth.py:ro
+    
+    environment:
+      - PYTHONPATH=/app
+      - STREAMLIT_SERVER_HEADLESS=true
+      - STREAMLIT_SERVER_ENABLE_CORS=false
+      - STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION=false
+      
+      # Cloudflare Access Configuration
+      - ADMIN_EMAILS=admin@docdude.org,ed@docdude.org
+      - STREAMLIT_DEBUG=false
+      
+      # Development/Testing Bypass Options
+      - STREAMLIT_BYPASS_AUTH=${STREAMLIT_BYPASS_AUTH:-false}
+      - STREAMLIT_ADMIN_BYPASS=${STREAMLIT_ADMIN_BYPASS:-false}
+      
+      # Set environment based on deployment context
+      - CF_ACCESS_CLIENT_ID=${CF_ACCESS_CLIENT_ID:-}
+      - CF_ACCESS_CLIENT_SECRET=${CF_ACCESS_CLIENT_SECRET:-}
+      
+      # Application settings
+      - DOMAIN=trade.docdude.org
+      - TUNNEL_ID=${TUNNEL_ID}
+    
+    env_file:
+      - .env
+    
+    restart: unless-stopped
+    
+    # Use Google DNS for reliable package resolution
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    networks:
+      - equity-ml-network
+
+  # Note: Cloudflare tunnel already running as system service
+  # Configured in /etc/cloudflared/config.yml:
+  # - hostname: trade.docdude.org
+  #   service: http://localhost:8501
+
+networks:
+  equity-ml-network:
+    driver: bridge
+    name: equity-ml-network

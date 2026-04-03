@@ -1,0 +1,35 @@
+name: alpaca
+display_name: Alpaca Markets
+supported_modes:
+  - paper
+  - live
+
+paper:
+  base_url: https://paper-api.alpaca.markets
+  data_url: https://data.alpaca.markets
+  requires_credentials:
+    - api_key
+    - secret_key
+
+live:
+  base_url: https://api.alpaca.markets
+  data_url: https://data.alpaca.markets
+  requires_credentials:
+    - api_key
+    - secret_key
+
+features:
+  - stocks
+  - options
+  - crypto
+  - fractional_shares
+
+limitations:
+  min_order_value: 1.00
+  max_positions: 500
+  rate_limit_requests_per_minute: 200
+
+connection:
+  timeout_seconds: 30
+  retry_attempts: 3
+  health_check_interval_seconds: 60

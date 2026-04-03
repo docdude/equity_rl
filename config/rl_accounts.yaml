@@ -1,0 +1,91 @@
+# RL Model Trading Accounts
+# Each account maps to an Alpaca paper/live account with per-model credentials.
+# Env vars: ALPACA_API_KEY_{suffix}, ALPACA_API_SECRET_{suffix}
+
+accounts:
+  elegantrl_split4:
+    env_suffix: SPLIT4
+    model_type: elegantrl
+    paper: true
+    checkpoint: rl_models/elegantRL/dow28_split4_actor_state_dict.pt
+    vec_normalize: rl_models/elegantRL/dow28_split4_vec_normalize.pt
+    tickers: DOW_28
+    data_mode: daily
+    description: "ElegantRL PPO DOW-28 split4 — daily rebalance"
+
+  elegantrl_split7:
+    env_suffix: SPLIT7
+    model_type: elegantrl
+    paper: true
+    checkpoint: rl_models/elegantRL/dow28_split7_actor_state_dict.pt
+    vec_normalize: rl_models/elegantRL/dow28_split7_vec_normalize.pt
+    tickers: DOW_28
+    data_mode: daily
+    description: "ElegantRL PPO DOW-28 split7 — daily rebalance"
+
+  finrl_dow29:
+    env_suffix: FINRL
+    model_type: finrl
+    paper: true
+    checkpoint: rl_models/finRL/papertrading_erl_v2_deploy/actor.pth
+    tickers: DOW_29
+    data_mode: intraday
+    trade_interval: 60
+    description: "FinRL PPO DOW-29 — 1-min intraday"
+
+  # ── Ensemble accounts ────────────────────────────────────────────────
+  # Ensemble accounts blend N models with turbulence-based regime weights.
+  # The env_suffix determines which Alpaca account credentials to use.
+
+  ensemble_oos:
+    env_suffix: ENSEMBLE
+    model_type: ensemble
+    paper: true
+    tickers: DOW_28
+    data_mode: daily
+    regime_mode: fixed
+    models:
+      - label: split4
+        checkpoint: rl_models/elegantRL/dow28_split4_actor_state_dict.pt
+        vec_normalize: rl_models/elegantRL/dow28_split4_vec_normalize.pt
+      - label: split6
+        checkpoint: rl_models/elegantRL/dow28_split6_actor_state_dict.pt
+        vec_normalize: rl_models/elegantRL/dow28_split6_vec_normalize.pt
+      - label: split7
+        checkpoint: rl_models/elegantRL/dow28_split7_actor_state_dict.pt
+        vec_normalize: rl_models/elegantRL/dow28_split7_vec_normalize.pt
+    regime_weights:
+      low:    [0.38, 0.30, 0.32]
+      medium: [0.56, 0.21, 0.23]
+      high:   [0.83, 0.07, 0.10]
+    description: "Ensemble splits 4,6,7 — OOS optimized (fixed regime, weights optimized)"
+
+  ensemble_crash:
+    env_suffix: ENSEMBLE_CRASH
+    model_type: ensemble
+    paper: true
+    tickers: DOW_28
+    data_mode: daily
+    regime_mode: fixed
+    models:
+      - label: split0
+        checkpoint: rl_models/elegantRL/dow28_split0_actor_state_dict.pt
+        vec_normalize: rl_models/elegantRL/dow28_split0_vec_normalize.pt
+      - label: split4
+        checkpoint: rl_models/elegantRL/dow28_split4_actor_state_dict.pt
+        vec_normalize: rl_models/elegantRL/dow28_split4_vec_normalize.pt
+      - label: split7
+        checkpoint: rl_models/elegantRL/dow28_split7_actor_state_dict.pt
+        vec_normalize: rl_models/elegantRL/dow28_split7_vec_normalize.pt
+    regime_weights:
+      low:    [0.27, 0.40, 0.33]
+      medium: [0.22, 0.55, 0.23]
+      high:   [0.02, 0.87, 0.11]
+    description: "Ensemble splits 0,4,7 — crash resilient (fixed regime, weights optimized)"
+
+  # custom_gym_v1:
+  #   env_suffix: CUSTOMGYM
+  #   model_type: custom_gym
+  #   paper: true
+  #   checkpoint: rl_models/custom_gym/actor.pth
+  #   description: "Custom gym (testing)"
